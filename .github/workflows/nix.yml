@@ -1,0 +1,37 @@
+# Пакет для NixOS (flake.nix, nix/): зборка і самаправерка лаўнчара на Linux.
+# Тая ж бяспека, што ў ci.yml: толькі pull_request, токен на чытанне, actions па поўным SHA.
+name: Nix
+
+on:
+  pull_request:
+  push:
+    branches: [nix-flake]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Зборка
+        run: nix build .#default -L
+      - name: Самаправерка (подпіс каталога, рухавікі, працэс усталёўкі)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          ./result/bin/belloc --selftest st || true   # код 1 — бібліятэкі для гульняў, якіх у пакеце няма
+          cat st.txt
+          grep -qx 'подпіс каталога: ok' st.txt
+          grep -q '^працэс усталёўкі: ok' st.txt
+          grep -q '^каталог: [0-9]* гульняў' st.txt
+          test -f result/share/applications/belloc.desktop
