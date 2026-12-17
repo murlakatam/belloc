@@ -21,7 +21,11 @@ concurrency:
 
 jobs:
   tests:
-    runs-on: windows-latest          # усталёўшчык і лаўнчар — толькі пад Windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]   # лаўнчар працуе і на Linux (Steam, гульні праз Proton)
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
