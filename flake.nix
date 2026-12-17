@@ -5,5 +5,6 @@
 
   outputs = {nixpkgs, ...}: {
     packages.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.callPackage ./nix/package.nix {};
+    nixosModules.default = ./nix/module.nix;
   };
 }
