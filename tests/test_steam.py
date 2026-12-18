@@ -34,6 +34,21 @@ class FlatpakTest(unittest.TestCase):
         self.assertIn(root, steam.steam_roots())
         self.assertEqual(steam.find_game(424242), (os.path.join(apps, "common", "Demo"), "7"))
 
+    def test_symlink_and_second_library(self):
+        """~/.steam/steam — спасылка на ~/.local/share/Steam: адзін корань, а не два; другая
+        бібліятэка — з libraryfolders.vdf."""
+        root = os.path.join(self.home, ".local", "share", "Steam")
+        lib2 = os.path.join(self.home, "lib2")
+        os.makedirs(os.path.join(root, "steamapps"))
+        os.makedirs(os.path.join(lib2, "steamapps"))
+        os.makedirs(os.path.join(self.home, ".steam"))
+        os.symlink(root, os.path.join(self.home, ".steam", "steam"))
+        with open(os.path.join(root, "steamapps", "libraryfolders.vdf"), "w", encoding="utf-8") as f:
+            f.write(f'"libraryfolders"\n{{\n\t"0"\n\t{{\n\t\t"path"\t\t"{root}"\n\t}}\n'
+                    f'\t"1"\n\t{{\n\t\t"path"\t\t"{lib2}"\n\t}}\n}}\n')
+        found = [os.path.realpath(r) for r in steam.steam_roots() if r.startswith(self.home)]
+        self.assertEqual(sorted(found), sorted([os.path.realpath(root), os.path.realpath(lib2)]))
+
 
 if __name__ == "__main__":
     unittest.main()
