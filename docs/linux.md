@@ -76,14 +76,13 @@ python3 -m venv .venv
 | `unreal` | Clair Obscur: Expedition 33, Indiana Jones and the Great Circle |
 | `unity` | Silver Pines, Probably Stolen, Pony Island, BATTLETECH |
 
-Абнавіць лаўнчар: `git pull` і тая ж каманда `pip install`.
 
 ## Steam і Proton
 
 - **Дзе гульні.** Лаўнчар чытае `~/.local/share/Steam` (і `~/.steam/steam`) і ўсе
   бібліятэкі з `steamapps/libraryfolders.vdf` — бібліятэка на іншым дыску знойдзецца
-  сама. Steam з Flatpak (`~/.var/app/com.valvesoftware.Steam/…`) пакуль не шукаецца:
-  пазначце папку гульні ўручную.
+  сама. Steam з Flatpak (`~/.var/app/com.valvesoftware.Steam/.local/share/Steam`)
+  шукаецца таксама.
 - **Proton.** Пераклады зроблены пад Windows-версіі гульняў. BATTLETECH і Pony Island
   маюць і Linux-версію; каб пераклад падышоў, у Steam выберыце для гульні Proton
   («Уласцівасці → Сумяшчальнасць») і дачакайцеся, пакуль Steam перакачае файлы.
@@ -98,13 +97,26 @@ python3 -m venv .venv
 - **Гульня запушчаная.** На Linux лаўнчар бачыць гульню, запушчаную праз Steam
   (працэс `reaper SteamLaunch AppId=<appid>`), і тады не чапае яе файлы. Гульню,
   запушчаную іначай, ён не бачыць — закрывайце яе перад усталёўкай.
-- **Самаабнаўлення няма.** Яно толькі для exe на Windows; паласа «Ёсць новы лаўнчар»
-  вядзе на старонку рэліза з zip для Windows. На Linux абнаўляйце праз `git pull` або
-  `nix flake update belloc`.
 - **Дзе ляжаць файлы.** Кэш (пакеты, вокладкі) — у `~/.cache/belloc` (`$XDG_CACHE_HOME`),
   яго можна чысціць. `launcher.json` з папкамі, пазначанымі ўручную, — у
   `~/.config/belloc` (`$XDG_CONFIG_HOME`); стары з `~/.cache/belloc` лаўнчар прачытае сам.
 - **Ярлык у меню** робіць толькі пакет для NixOS.
+
+## Абнаўленне
+
+Сам сябе лаўнчар абнаўляе толькі на Windows (exe). На Linux паласа «Ёсць новы лаўнчар»
+мае кнопку «Як абнавіць» — яна вядзе сюды.
+
+- **NixOS:** `nix flake update belloc` у папцы канфігурацыі сістэмы і перабудова
+  (`nixos-rebuild switch`).
+- **git і venv:** у папцы лаўнчара
+  ```sh
+  git pull
+  .venv/bin/pip install ".[launcher,unity,glacier,unreal,telltale]"
+  ```
+  (тыя ж extras, што і пры ўсталёўцы).
+- **Пакет дыстрыбутыва** (калі з'явіцца, напр. AUR або Flatpak): праз менеджар пакетаў,
+  як і астатнія праграмы.
 
 ## Тэсты
 
