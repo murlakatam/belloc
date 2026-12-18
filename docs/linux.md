@@ -153,4 +153,4 @@ PYTHONPATH=core QT_QPA_PLATFORM=offscreen .venv/bin/python -X utf8 -m unittest d
 
 Steam і гульняў у CI няма: тэсты працуюць на выдуманых бібліятэках і гульнях. Сапраўдны Steam
 (дыстрыбутыва, Flatpak, Steam Deck) правяраецца ўручную перад рэлізам — па чэклісце з шаблона
-issue «Праверка на Linux перад рэлізам».
+issue [«Праверка на Linux перад рэлізам»](../.github/ISSUE_TEMPLATE/linux-check.md).
