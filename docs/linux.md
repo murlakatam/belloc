@@ -54,7 +54,7 @@ Probably Stolen, Pony Island і BATTLETECH — `UnityPy`; у nixpkgs іх ням
 Qt патрабуе яшчэ некалькі сістэмных бібліятэк:
 
 ```sh
-sudo apt install python3-venv g++ libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+sudo apt install python3-venv g++ libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0t64
 ```
 
 Лаўнчар з усімі рухавікамі:
