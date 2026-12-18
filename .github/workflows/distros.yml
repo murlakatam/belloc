@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   distro:
+    name: ${{ matrix.image }}
     strategy:
       fail-fast: false
       matrix:
