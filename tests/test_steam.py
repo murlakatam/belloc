@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "core"))
 from belloc import steam  # noqa: E402
 
 
+@unittest.skipIf(sys.platform == "win32", "Flatpak — толькі Linux")
 class FlatpakTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp()
