@@ -24,7 +24,9 @@ class Busy(Exception):
 # ---------------------------------------------------------------- налады лаўнчара
 
 def _old_settings_path() -> str:
-    return os.path.join(os.path.dirname(catalog.cache_dir()), "launcher.json")
+    # Раней лаўнчар не ўлічваў XDG_CACHE_HOME нават тады, калі яна была зададзена.
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/.cache")
+    return os.path.join(base, "belloc", "launcher.json")
 
 
 def settings_path() -> str:
@@ -32,19 +34,19 @@ def settings_path() -> str:
     Linux — $XDG_CONFIG_HOME/belloc (~/.config/belloc): налады не ў кэшы, які чысцяць."""
     if os.environ.get("LOCALAPPDATA"):
         return _old_settings_path()
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    base = catalog.xdg_dir("XDG_CONFIG_HOME", "~/.config")
     return os.path.join(base, "belloc", "launcher.json")
 
 
 def load_settings() -> dict:
     # на Linux налады раней ляжалі ў ~/.cache/belloc — чытаем іх, пакуль няма новых
-    for path in (settings_path(), _old_settings_path()):
+    for path in dict.fromkeys((settings_path(), _old_settings_path())):
         try:
             with open(path, encoding="utf-8") as f:
                 return json.load(f)
-        except OSError:
+        except FileNotFoundError:
             continue
-        except ValueError:
+        except (OSError, ValueError):
             return {}
     return {}
 
