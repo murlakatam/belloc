@@ -20,7 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
+  test:
+    name: tests (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -46,3 +47,19 @@ jobs:
           PYTHONPATH: core
           QT_QPA_PLATFORM: offscreen
         run: python -X utf8 -m unittest discover -s tests -v
+
+  # Абавязковая праверка `tests` у правілах main — адна на ўсю матрыцу: заданні
+  # матрыцы завуцца «tests (windows-latest)» і «tests (ubuntu-latest)», і без гэтага
+  # задання праверкі `tests` не было б зусім (PR чакалі б яе вечна).
+  tests:
+    needs: test
+    # always(): інакш пры падзенні матрыцы заданне прапускаецца, а прапушчаную
+    # абавязковую праверку GitHub лічыць пройдзенай
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Усе заданні матрыцы прайшлі
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: test "$RESULT" = success
