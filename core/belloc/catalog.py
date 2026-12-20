@@ -506,7 +506,7 @@ def publish_launcher(zip_path: str, changes: str = "", catalog_path: str | None 
 def xdg_dir(variable: str, default: str) -> str:
     """Адносны шлях у зменнай XDG трэба ігнараваць."""
     path = os.environ.get(variable, "")
-    return path if os.path.isabs(path) else os.path.expanduser(default)
+    return path if os.path.isabs(path) else os.path.normpath(os.path.expanduser(default))
 
 
 def cache_dir() -> str:
