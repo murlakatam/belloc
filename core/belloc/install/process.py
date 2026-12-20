@@ -10,7 +10,11 @@ def steam_launched(appid: int) -> bool:
     """Linux: Steam запускае кожную гульню (і праз Proton) пад `reaper SteamLaunch AppId=<appid>`;
     кантэйнеры Steam і Proton не хаваюць яго з /proc."""
     want = f"AppId={appid}".encode()
-    for pid in os.listdir("/proc"):
+    try:
+        pids = os.listdir("/proc")
+    except OSError:
+        return False                        # /proc няма (кантэйнер, chroot): не ведаем — як і без tasklist на Windows
+    for pid in pids:
         if not pid.isdigit():
             continue
         try:
@@ -49,9 +53,11 @@ def tasklist() -> str:
 def game_running(exe: str, game: str, appid: int | None = None) -> bool:
     """Ці запушчаная гульня з гэтага каталога (копія ў іншым месцы не замінае).
     Калі шлях працэсу не ўдалося даведацца — лічым, што запушчаная."""
-    if sys.platform != "win32":
-        # shortcut: гульню, запушчаную не праз Steam (свая папка), тут не бачна
+    if sys.platform == "linux":
+        # гульню, запушчаную не праз Steam (свая папка), тут не бачна
         return appid is not None and steam_launched(appid)
+    if sys.platform != "win32":
+        return False                        # macOS і іншыя: ні tasklist, ні /proc — не ведаем, як і раней
     try:
         # вывад — у кодавай старонцы OEM (памяць з неразрыўным прабелам): патрэбныя толькі імя і PID
         out = subprocess.run([tasklist(), "/FO", "CSV", "/NH", "/FI", f"IMAGENAME eq {exe}"],
