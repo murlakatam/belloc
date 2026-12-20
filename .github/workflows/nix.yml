@@ -26,8 +26,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      # Без старонніх actions: афіцыйны ўсталёўшчык Nix пэўнай версіі, па sha256
+      - name: Nix
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/install-nix" https://releases.nixos.org/nix/nix-2.34.9/install
+          echo "a03ce2e9eaf4ea1560260b9a93e311dbaf589d28fb5c9318f8d9e768ee6339d8  $RUNNER_TEMP/install-nix" | sha256sum -c
+          sh "$RUNNER_TEMP/install-nix" --daemon --yes
+          echo /nix/var/nix/profiles/default/bin >> "$GITHUB_PATH"
       - name: Зборка
+        env:
+          NIX_CONFIG: experimental-features = nix-command flakes
         run: nix build .#default -L
       - name: Самаправерка (подпіс каталога, рухавікі, працэс усталёўкі)
         env:
