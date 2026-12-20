@@ -1,63 +1,31 @@
 # Лаўнчар на Linux
 
-Лаўнчар (`launcher/app.py`) працуе і на Linux: шукае гульні Steam, ставіць, абнаўляе і
-выдаляе пераклады, як на Windows. Exe-файлаў для Linux няма — лаўнчар запускаецца з
-зыходнікаў: на NixOS праз flake, на іншых дыстрыбутывах — праз Python.
+На Linux лаўнчар (`launcher/app.py`) запускаецца з зыходнікаў. Ён шукае гульні
+Steam, ставіць, абнаўляе і выдаляе пераклады. Працу праверылі на NixOS з Frostpunk
+праз Proton і Steam з nixpkgs (`programs.steam`).
 
-Праверана на NixOS са Steam з nixpkgs (`programs.steam`), гульня — Frostpunk праз Proton.
-Іншыя гульні і дыстрыбутывы правяраюцца толькі тэстамі ў CI (`ubuntu-latest`).
+**Перад запускам лаўнчара зачыніце гульню.** Лаўнчар можа аўтаматычна абнавіць
+усталяваны пераклад, а на Linux пакуль не правярае, ці запушчаная гульня.
 
 ## NixOS
 
-Flake — у галіне `nix-flake` форка
-[murlakatam/belloc](https://github.com/murlakatam/belloc/tree/nix-flake): пакет
-(`nix/package.nix`) і модуль NixOS (`nix/module.nix`). У `flake.nix` сістэмы:
+Для NixOS ёсць [старонні пакет і модуль ад murlakatam](https://github.com/murlakatam/belloc/tree/11ab64bf98a6e079456ba97961348224d7181c41).
+Спасылка вядзе на асобную версію з форка. У асноўным рэпазіторыі belloc пакуль няма
+ўласнага flake.
 
-```nix
-inputs.belloc = {
-  url = "github:murlakatam/belloc/nix-flake";
-  inputs.nixpkgs.follows = "nixpkgs";
-};
-
-# у nixosSystem { modules = [ … ]; }
-inputs.belloc.nixosModules.default
-```
-
-і ў канфігурацыі:
-
-```nix
-programs.belloc.enable = true;
-```
-
-| опцыя | што робіць |
-|---|---|
-| `programs.belloc.enable` | ставіць лаўнчар: каманда `belloc` і ярлык «belloc» у меню (раздзел «Гульні») |
-| `programs.belloc.package` | які пакет ставіць; па змаўчанні — belloc, сабраны з nixpkgs самой сістэмы (тыя ж Python і Qt) |
-
-Калі `programs.steam.enable` не ўключаны, модуль папярэджвае пры зборцы: лаўнчар шукае
-гульні ў бібліятэках Steam (папку гульні можна пазначыць і ўручную). Без модуля пакет
-можна паставіць і напрамую — `inputs.belloc.packages.${pkgs.stdenv.hostPlatform.system}.default`
-у `environment.systemPackages` або `home.packages`.
-
-Лаўнчар запускаецца па-за FHS-асяроддзем Steam: яму трэба толькі чытаць і пісаць
-файлы ў бібліятэцы Steam, а гульні ён запускае праз `steam://`.
-
-Пакет пакуль ставіць пераклады Frostpunk, Control Resonant і 007 First Light. Для
-Clair Obscur: Expedition 33 і Indiana Jones патрэбны `pyooz`, для Silver Pines,
-Probably Stolen, Pony Island і BATTLETECH — `UnityPy`; у nixpkgs іх няма, і ўсталёўка
-перакладу такіх гульняў скончыцца памылкай. Праверыць пакет: `belloc --selftest /tmp/st`
-і `/tmp/st.txt` (радкі з `ПАМЫЛКА` — менавіта гэтыя бібліятэкі).
+У гэтай зборцы ёсць залежнасці для Frostpunk, Control Resonant і 007 First Light.
+Для астатніх гульняў могуць спатрэбіцца `pyooz` або `UnityPy`, якіх у зборцы няма.
 
 ## Іншыя дыстрыбутывы
 
 Патрэбны Python 3.12 або навейшы, git і кампілятар C++ (для `pyooz`). На Ubuntu і Debian
-Qt патрабуе яшчэ некалькі сістэмных бібліятэк:
+Qt патрабуе яшчэ некалькі сістэмных бібліятэк. Назвы пакетаў залежаць ад версіі дыстрыбутыва.
 
 ```sh
-sudo apt install python3-venv g++ libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0t64
+sudo apt install git python3-venv g++ libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0t64
 ```
 
-Лаўнчар з усімі рухавікамі:
+Затым усталюйце і запусціце лаўнчар з усімі рухавікамі.
 
 ```sh
 git clone https://github.com/stopthatnoise/belloc.git
@@ -67,15 +35,9 @@ python3 -m venv .venv
 .venv/bin/python launcher/app.py
 ```
 
-Каб паставіць менш, выберыце extras пад свае гульні:
-
-| extra | гульні |
-|---|---|
-| — (толькі `launcher`) | Frostpunk, Control Resonant |
-| `glacier` | 007 First Light |
-| `unreal` | Clair Obscur: Expedition 33, Indiana Jones and the Great Circle |
-| `unity` | Silver Pines, Probably Stolen, Pony Island, BATTLETECH |
-
+Рэкамендуем паставіць усе пералічаныя залежнасці. Нават калі вы хочаце перакласці
+адну гульню, лаўнчар можа загружаць іншыя рухавікі падчас пошуку гульняў і выбару
+папкі ўручную.
 
 ## Steam і Proton
 
@@ -92,37 +54,39 @@ python3 -m venv .venv
   дзейнічаюць «Параметры запуску» гульні ў Steam (напр. `gamemoderun %command%` або
   `prime-run %command%` на ноўтбуках з дзвюма відэакартамі).
 
-## Абмежаванні
+## Кэш і налады
 
-- **Гульня запушчаная.** На Linux лаўнчар бачыць гульню, запушчаную праз Steam
-  (працэс `reaper SteamLaunch AppId=<appid>`), і тады не чапае яе файлы. Гульню,
-  запушчаную іначай, ён не бачыць — закрывайце яе перад усталёўкай.
-- **Дзе ляжаць файлы.** Кэш (пакеты, вокладкі) — у `~/.cache/belloc` (`$XDG_CACHE_HOME`),
-  яго можна чысціць. `launcher.json` з папкамі, пазначанымі ўручную, — у
-  `~/.config/belloc` (`$XDG_CONFIG_HOME`); стары з `~/.cache/belloc` лаўнчар прачытае сам.
-- **Ярлык у меню** робіць толькі пакет для NixOS.
+- Кэш пакетаў і вокладак ляжыць у `$XDG_CACHE_HOME/belloc` (звычайна `~/.cache/belloc`).
+- Налады папак гульняў захоўваюцца ў `$XDG_CONFIG_HOME/belloc/launcher.json`
+  (звычайна `~/.config/belloc/launcher.json`). Калі новага файла яшчэ няма, лаўнчар
+  прачытае `~/.cache/belloc/launcher.json`. Перад ачысткай старога кэша пераканайцеся,
+  што налады ўжо захаваныя ў новай папцы.
+- Для абедзвюх зменных XDG патрэбны абсалютныя шляхі.
 
 ## Абнаўленне
 
 Сам сябе лаўнчар абнаўляе толькі на Windows (exe). На Linux паласа «Ёсць новы лаўнчар»
 мае кнопку «Як абнавіць» — яна вядзе сюды.
 
-- **NixOS:** `nix flake update belloc` у папцы канфігурацыі сістэмы і перабудова
-  (`nixos-rebuild switch`).
-- **git і venv:** у папцы лаўнчара
-  ```sh
-  git pull
-  .venv/bin/pip install ".[launcher,unity,glacier,unreal,telltale]"
-  ```
-  (тыя ж extras, што і пры ўсталёўцы).
-- **Пакет дыстрыбутыва** (калі з'явіцца, напр. AUR або Flatpak): праз менеджар пакетаў,
-  як і астатнія праграмы.
+Калі вы ўсталявалі лаўнчар праз git і venv, зачыніце яго і выканайце гэтыя каманды ў папцы belloc.
+
+```sh
+git pull --ff-only
+.venv/bin/pip install ".[launcher,unity,glacier,unreal,telltale]"
+.venv/bin/python launcher/app.py
+```
+
+Калі вы карыстаецеся пакетам NixOS, абнавіце яго паводле інструкцыі зборкі
+і перабудуйце сістэму.
 
 ## Тэсты
 
+Для праверкі змен у кодзе выканайце гэтыя каманды ў папцы belloc.
+
 ```sh
+.venv/bin/pip install ".[lint,launcher,unity,glacier,unreal,telltale]"
 PYTHONPATH=core QT_QPA_PLATFORM=offscreen .venv/bin/python -X utf8 -m unittest discover -s tests
 ```
 
-На Linux тэсты ідуць так жа, як на Windows; прапускаюцца толькі тыя, што правяраюць
-`tasklist.exe` і ярлыкі Windows. CI запускае іх на `windows-latest` і `ubuntu-latest`.
+На Linux магчымыя памылкі ў тэстах `test_tasklist_full_path` і `test_payload_asset`,
+якія пакуль разлічаны на шляхі Windows.
