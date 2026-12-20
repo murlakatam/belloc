@@ -9,13 +9,12 @@
 
 ## NixOS
 
-Flake — у галіне `nix-flake` форка
-[murlakatam/belloc](https://github.com/murlakatam/belloc/tree/nix-flake): пакет
-(`nix/package.nix`) і модуль NixOS (`nix/module.nix`). У `flake.nix` сістэмы:
+Flake (`flake.nix`) у корані рэпазіторыя: пакет (`nix/package.nix`) і модуль NixOS
+(`nix/module.nix`). У `flake.nix` сістэмы:
 
 ```nix
 inputs.belloc = {
-  url = "github:murlakatam/belloc/nix-flake";
+  url = "github:stopthatnoise/belloc";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 
