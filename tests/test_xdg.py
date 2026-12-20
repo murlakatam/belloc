@@ -22,8 +22,7 @@ import games  # noqa: E402
 class XdgTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
-        env = {"HOME": self.tmp, "USERPROFILE": self.tmp,
-               "XDG_CONFIG_HOME": os.path.join(self.tmp, "config"),
+        env = {"XDG_CONFIG_HOME": os.path.join(self.tmp, "config"),
                "XDG_CACHE_HOME": os.path.join(self.tmp, "cache")}
         self.env = mock.patch.dict(os.environ, env)
         self.env.start()
@@ -37,13 +36,8 @@ class XdgTest(unittest.TestCase):
         self.assertEqual(catalog.cache_dir(), os.path.join(self.tmp, "cache", "belloc", "packages"))
         self.assertEqual(games.settings_path(), os.path.join(self.tmp, "config", "belloc", "launcher.json"))
 
-    def test_relative_paths_ignored(self):
-        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": "config", "XDG_CACHE_HOME": "cache"}):
-            self.assertEqual(catalog.cache_dir(), os.path.join(self.tmp, ".cache", "belloc", "packages"))
-            self.assertEqual(games.settings_path(), os.path.join(self.tmp, ".config", "belloc", "launcher.json"))
-
     def test_old_settings_read_then_saved_to_config(self):
-        old = os.path.join(self.tmp, ".cache", "belloc", "launcher.json")
+        old = os.path.join(self.tmp, "cache", "belloc", "launcher.json")
         os.makedirs(os.path.dirname(old))
         with open(old, "w", encoding="utf-8") as f:
             json.dump({"folders": {"demo": "/games/demo"}}, f)

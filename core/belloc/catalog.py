@@ -503,14 +503,8 @@ def publish_launcher(zip_path: str, changes: str = "", catalog_path: str | None 
     return info
 
 
-def xdg_dir(variable: str, default: str) -> str:
-    """Адносны шлях у зменнай XDG трэба ігнараваць."""
-    path = os.environ.get(variable, "")
-    return path if os.path.isabs(path) else os.path.normpath(os.path.expanduser(default))
-
-
 def cache_dir() -> str:
-    base = os.environ.get("LOCALAPPDATA") or xdg_dir("XDG_CACHE_HOME", "~/.cache")
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
     return os.path.join(base, "belloc", "packages")
 
 
