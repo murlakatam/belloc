@@ -1,15 +1,21 @@
 # Пакет для NixOS (flake.nix, nix/): зборка і самаправерка лаўнчара на Linux.
-# Тая ж бяспека, што ў ci.yml: толькі pull_request, токен на чытанне, actions па поўным SHA.
-# Не рабіць абавязковай праверкай (required check): з `paths:` PR, які мяняе толькі CSV,
-# гэты job не запускае, і абавязковая праверка вісела б у стане «чакае».
+# Для PR выкарыстоўваем pull_request, токен на чытанне, actions па поўным SHA.
+# Праз фільтр шляхоў праверка неабавязковая: змены толькі ў CSV яе не запускаюць.
 name: Nix
 
 on:
   pull_request:
-    paths: ["core/**", "launcher/**", "pyproject.toml", "flake.nix", "flake.lock", "nix/**",
-            ".github/workflows/nix.yml"]
+    paths: &nix_paths
+      - "core/**"
+      - "launcher/**"
+      - "pyproject.toml"
+      - "flake.nix"
+      - "flake.lock"
+      - "nix/**"
+      - ".github/workflows/nix.yml"
   push:
     branches: [main]
+    paths: *nix_paths
 
 permissions:
   contents: read
@@ -38,12 +44,36 @@ jobs:
           NIX_CONFIG: experimental-features = nix-command flakes
         run: nix build .#default -L
       - name: Самаправерка (подпіс каталога, рухавікі, працэс усталёўкі)
+        shell: python
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          ./result/bin/belloc --selftest st || true   # код 1 — бібліятэкі для гульняў, якіх у пакеце няма
-          cat st.txt
-          grep -qx 'подпіс каталога: ok' st.txt
-          grep -q '^працэс усталёўкі: ok' st.txt
-          grep -q '^каталог: [0-9]* гульняў' st.txt
-          test -f result/share/applications/belloc.desktop
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          out = Path(os.environ["RUNNER_TEMP"]) / "selftest"
+          result = subprocess.run(["./result/bin/belloc", "--catalog", "catalog/catalog.json",
+                                   "--selftest", str(out)])
+          report = out.with_suffix(".txt").read_text(encoding="utf-8")
+          print(report)
+
+          # Код 1 дапушчальны толькі праз адсутнасць гэтых неабавязковых бібліятэк.
+          optional = ("UnityPy", "cv2", "ooz", "PIL.Image", "fontTools.ttLib", "etcpak", "texture2ddecoder")
+          allowed = {f"{lib}: ПАМЫЛКА ModuleNotFoundError: No module named '{lib.split('.')[0]}'"
+                     for lib in optional}
+          lines = set(report.splitlines())
+          errors = {line for line in lines if "ПАМЫЛКА" in line}
+          if errors - allowed or result.returncode != (1 if errors else 0):
+              raise SystemExit(f"Самаправерка не прайшла (код {result.returncode})")
+
+          for item in ("подпіс каталога", "іконка", "liquid", "northlight", "glacier"):
+              if f"{item}: ok" not in lines:
+                  raise SystemExit(f"Не прайшла праверка «{item}»")
+          if not re.search(r"^працэс усталёўкі: ok \([1-9][0-9]* рухавікоў\)$", report, re.M):
+              raise SystemExit("Не ўдалося праверыць працэс усталёўкі")
+          if not re.search(r"^каталог: [1-9][0-9]* гульняў$", report, re.M):
+              raise SystemExit("Каталог пусты або не загрузіўся")
+      - name: Ярлык у меню
+        run: test -f result/share/applications/belloc.desktop

@@ -21,13 +21,13 @@
         dependencies = [pycryptodome];
       })
       pyside6
-      # glacier imports these at module top level; without them the selftest reports it broken
+      # Без гэтых бібліятэк модуль glacier не загрузіцца нават падчас самаправеркі.
       numpy
       lz4
     ]);
   app = "${../launcher}/app.py";
-  # Without a desktop file name Qt sets the Wayland app_id to "python3", so the window
-  # would not match belloc.desktop (no icon, wrong name in the dock).
+  # Без назвы файла ярлыка Qt задае ў Wayland app_id «python3». Тады акно
+  # не звязваецца з belloc.desktop і губляе свой значок і назву на панэлі.
   bin = writeShellScriptBin "belloc" ''
     exec ${py}/bin/python -c '
     import runpy, sys

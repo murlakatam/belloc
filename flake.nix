@@ -1,5 +1,5 @@
 {
-  description = "belloc: Belarusian game translations launcher for NixOS";
+  description = "belloc — лаўнчар беларускіх перакладаў гульняў для NixOS";
 
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
