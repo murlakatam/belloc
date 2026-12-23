@@ -1,0 +1,19 @@
+{
+ "name": "The Last of Us Part I",
+ "engine": "naughty-dog",
+ "_about": "Рухавік Naughty Dog (порт Iron Galaxy). Беларуская — на месцы рускай (text2/rus.*): у шрыфтах DINPro ёсць кірыліца з І/і/Ў/ў.",
+ "steam_appid": 1888930,
+ "source_lang": "en",
+ "hint_lang": "ru",
+ "credits": "Нейрапераклад: мадэль Claude (Anthropic).",
+ "naughty_dog": {
+  "psarc": "build/pc/main/core.psarc",
+  "langs": {
+   "en": "eng",
+   "ru": "rus"
+  },
+  "target": "rus",
+  "tables": ["common", "subtitles", "subtitles-systemic"],
+  "fonts": ["fonts/DINPro-Regular.otf", "fonts/DINPro-Medium.otf"]
+ }
+}

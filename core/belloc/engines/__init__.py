@@ -15,6 +15,7 @@ ENGINES = {
     "idtech": "idtech",
     "battletech-csv": "battletech_csv",
     "liquid": "liquid",
+    "naughty-dog": "naughty_dog",
 }
 
 
