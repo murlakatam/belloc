@@ -22,17 +22,28 @@ def apply(game_dir: str, payload: dict, out: str | None = None, log=print) -> di
     read = reader(t)
     toc = psarc.read_toc(read)
     log("Чытаю тэкст гульні…")
+    renames = {tab: {int(k, 16): v for k, v in rows.items()} for tab, rows in s.get("rename", {}).items()}
     tables = []
     for tab in s.get("tables", TABLES):
         data = read_table(read, toc, s["target"], tab)
         have = text2.parse(data)
         rows = payload["strings"].get(tab, {})
         new = {int(k, 16): v for k, v in rows.items() if v and int(k, 16) in have}
-        built = text2.build(data, new)
+        built = text2.build(data, {**new, **renames.get(tab, {})})
         log(f"  {tab}: радкоў перакладу {len(new)} з {len(have)}"
             + (f"; ключоў, якіх няма ў гульні: {len(rows) - len(new)}" if len(rows) > len(new) else "")
             + f"; {len(data)} → {len(built)} байт")
         tables.append((psarc.find(toc, text2_path(s["target"], tab)), built))
+    if renames:
+        n = 0
+        for path in psarc.manifest(read, toc):
+            lang, _, tab = path.removeprefix("text2/").partition(".")
+            if not path.startswith("text2/") or lang == s["target"] or tab not in renames:
+                continue
+            e = psarc.find(toc, path)
+            tables.append((e, text2.build(psarc.read_entry(read, toc, e), renames[tab])))
+            n += 1
+        log(f"  назва мовы (rename) — яшчэ ў {n} табліцах іншых моў")
     size = t.size()
     moved, patches = psarc.layout(read, toc, [(e, len(d)) for e, d in tables], size)
     blobs = moved + [d for _, d in tables]
@@ -47,7 +58,8 @@ def apply(game_dir: str, payload: dict, out: str | None = None, log=print) -> di
 def payload(loc: Loc) -> dict:
     s = sec(loc)
     return {"naughty_dog": {"psarc": s.get("psarc", "build/pc/main/core.psarc"), "target": s["target"],
-                            "tables": list(s.get("tables", TABLES))},
+                            "tables": list(s.get("tables", TABLES)),
+                            "rename": {t: dict(rows) for t, rows in s.get("rename", {}).items()}},
             "source_lang": loc.source_lang}
 
 

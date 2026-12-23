@@ -25,7 +25,8 @@ from belloc.engines.naughty_dog import psarc, text2  # noqa: E402
 BS = 64
 STUB = "STUB\0"   # заглушка на зруху 0, на яе не паказвае ні адзін id
 SEC = {"psarc": "build/core.psarc", "langs": {"en": "eng", "ru": "rus"}, "target": "rus",
-       "tables": ["common", "subtitles"], "fonts": ["fonts/x.otf"]}
+       "tables": ["common", "subtitles"], "fonts": ["fonts/x.otf"],
+       "rename": {"common": {"0000000000000007": "Беларуская"}}}
 
 
 def text2_bytes(rows, shared=()):
@@ -43,10 +44,12 @@ def text2_bytes(rows, shared=()):
     return struct.pack("<I", len(ids)) + b"".join(struct.pack("<QQ", i, where[i]) for i in ids) + bytes(block)
 
 
-EN = {"common": text2_bytes([(1, "Continue"), (2, "New game"), (3, ""), (4, None), (5, "Options " * 6)],
+EN = {"common": text2_bytes([(1, "Continue"), (2, "New game"), (3, ""), (4, None), (5, "Options " * 6),
+                             (7, "Language")],
                             shared=[(6, 2)]),
       "subtitles": text2_bytes([(10, "Line one."), (11, "Line two, which is a little longer.")])}
-RU = {"common": text2_bytes([(1, "Дальше"), (2, "Новая"), (3, ""), (4, None), (5, "Опции " * 6)],
+RU = {"common": text2_bytes([(1, "Дальше"), (2, "Новая"), (3, ""), (4, None), (5, "Опции " * 6),
+                             (7, "Язык")],
                             shared=[(6, 2)]),
       "subtitles": text2_bytes([(10, "Раз."), (11, "Два, чуть длиннее.")])}
 
@@ -149,7 +152,7 @@ class NaughtyDogTest(unittest.TestCase):
         self.assertEqual(text2.parse(data)[6], "Новая")
         self.assertNotIn(4, text2.parse(data))                        # зрух 0 — тэксту няма
         new = text2.build(data, {1: "Працягнуць гульню", 6: "Новая"})
-        self.assertTrue(new[4 + 16 * 6:].startswith(STUB.encode()))  # заглушка засталася
+        self.assertTrue(new[text2.index(new)[1]:].startswith(STUB.encode()))  # заглушка засталася
         p = text2.parse(new)
         self.assertEqual((p[1], p[2], p[6], p[5]), ("Працягнуць гульню", "Новая", "Новая", "Опции " * 6))
         idx = dict(text2.index(new)[0])
@@ -161,7 +164,7 @@ class NaughtyDogTest(unittest.TestCase):
     def test_extract(self):
         repo = tables.load_repo(self.loc)
         self.assertEqual(sorted(repo), ["common", "subtitles"])
-        self.assertEqual({r["key"] for r in repo["common"]}, {key(i) for i in (1, 2, 5, 6)})   # без пустых
+        self.assertEqual({r["key"] for r in repo["common"]}, {key(i) for i in (1, 2, 5, 6, 7)})   # без пустых
         with open(os.path.join(self.loc.source, "ru.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["subtitles"][key(11)], "Два, чуть длиннее.")
 
@@ -178,7 +181,10 @@ class NaughtyDogTest(unittest.TestCase):
         self.assertEqual(rc[2], "Новая")                              # не перакладзена — арыгінал
         self.assertEqual(rs[11], "Радок другі, крыху даўжэйшы за рускі.")
         self.assertEqual(rs[10], "Раз.")
-        self.assertEqual(self.table(dst, "text2/eng.common"), EN["common"])   # іншыя не чапаем
+        self.assertEqual(rc[7], "Беларуская")
+        eng = text2.parse(self.table(dst, "text2/eng.common"))       # іншыя мовы — толькі rename
+        self.assertEqual(eng, {**text2.parse(EN["common"]), 7: "Беларуская"})
+        self.assertEqual(self.table(dst, "text2/eng.subtitles"), EN["subtitles"])
         self.assertEqual(self.table(dst, "fonts/x.otf"), self.font)
         self.assertEqual(self.sha(), before)                          # гульня не змянілася
         self.assertEqual(sorted(os.listdir(os.path.dirname(self.path))), ["core.psarc"])
@@ -228,7 +234,7 @@ class NaughtyDogTest(unittest.TestCase):
         self.assertEqual(text2.parse(psarc.read_entry(rn, tn, psarc.find(tn, "text2/rus.common")))[1],
                          "Працягнуць " * 40)
         for e in to.entries[1:]:
-            if e.md5 not in (psarc.path_md5("text2/rus.common"), psarc.path_md5("text2/rus.subtitles")):
+            if e.md5 not in {psarc.path_md5(f"text2/{x}") for x in ("rus.common", "rus.subtitles", "eng.common")}:
                 self.assertEqual(psarc.read_entry(rn, tn, tn.entries[e.i]), psarc.read_entry(ro, to, e))
 
     def test_path_outside_game(self):

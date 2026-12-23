@@ -8,6 +8,8 @@
   tables  ["common", "subtitles",       — табліцы Text2 кожнай мовы
            "subtitles-systemic"]
   fonts   ["fonts/DINPro-Regular.otf", …] — шрыфты для `belloc fonts`
+  rename  {"common": {"<id>": "Беларуская"}} — радкі, якія мяняюцца ў табліцах УСІХ моў
+                                        (назва мовы ў спісе моў бярэцца з табліцы мовы меню)
 
 Фарматы: psarc.py (PSARC 1.4, блокі Oodle Kraken — распакоўка pyooz), text2.py
 (u32 count, (u64 id, u64 зрух) × count, радкі UTF-8 з NUL). Ключ у CSV — id радка

@@ -18,6 +18,22 @@
   },
   "target": "rus",
   "tables": ["common", "subtitles", "subtitles-systemic"],
-  "fonts": ["fonts/DINPro-Regular.otf", "fonts/DINPro-Medium.otf"]
+  "fonts": ["fonts/DINPro-Regular.otf", "fonts/DINPro-Medium.otf"],
+  "rename": {
+   "common": {
+    "b17de00144f30741": "Беларуская"
+   }
+  }
+ },
+ "release": {
+  "title": "Беларускі пераклад The Last of Us Part I",
+  "version": "0.1.0",
+  "changes": "Першая праверачная версія: галоўнае меню, пачатак гульні, частыя рэплікі ворагаў.",
+  "exe": "tlou-i.exe",
+  "file": "TLOU_Part_I_BE",
+  "language_name": "Беларуская",
+  "replaces": "Русский",
+  "contents": "Праверачная версія: перакладзена галоўнае меню, пачатак гульні і частыя\nрэплікі ворагаў ({strings} радкоў); астатняе пакуль па-руску. Агучка застаецца\nанглійскай.",
+  "how": "Ён змяняе адзін файл гульні — build\\pc\\main\\core.psarc (дапісвае ў канец\nбеларускі тэкст); тое, што перапісваецца на месцы, захоўваецца побач\nу core.psarc.parts і core.psarc.bel."
  }
 }
