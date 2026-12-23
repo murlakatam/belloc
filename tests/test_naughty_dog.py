@@ -1,5 +1,5 @@
 """Рухавік naughty-dog на выдуманай «гульні»: core.psarc з маніфестам, табліцамі Text2
-eng/rus (common, subtitles; блокі rus — запар) і шрыфтам → extract → наш пераклад →
+eng/rus (common, subtitles) і шрыфтам → extract → наш пераклад →
 apply (у папку і ў гульню) → паўтор → Steam абнавіў файл → restore. Блок — 64 байты,
 блокі без сціску (ooz не патрэбны).
 
@@ -210,18 +210,26 @@ class NaughtyDogTest(unittest.TestCase):
             naughty_dog.restore(self.game_dir, p)
             self.assertEqual(self.sha(), orig)
 
-    def test_too_long(self):
-        self.translate({"Continue": "Працягнуць " * 40})
-        with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as e:
-            base.patch(self.loc, naughty_dog, os.path.join(self.tmp, "out"))
-        self.assertIn("не змяшчаецца", str(e.exception))
-
-    def test_not_contiguous(self):
-        files = [FILES[2], FILES[0], FILES[3], FILES[1]]            # rus.common і rus.subtitles не запар
-        self.write_game(files)
-        with redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as e:
-            base.patch(self.loc, naughty_dog, os.path.join(self.tmp, "out"))
-        self.assertIn("не запар", str(e.exception))
+    def test_table_grows(self):
+        self.translate({"Continue": "Працягнуць " * 40, "Line one.": "Радок першы, вельмі доўгі. " * 20})
+        out = os.path.join(self.tmp, "out")
+        with redirect_stdout(io.StringIO()):
+            base.patch(self.loc, naughty_dog, out)
+        dst = os.path.join(out, "core.psarc")
+        with open(self.path, "rb") as f:
+            old = f.read()
+        with open(dst, "rb") as f:
+            new = f.read()
+        ro, rn = (lambda d: lambda off, n: d[off:off + n])(old), (lambda d: lambda off, n: d[off:off + n])(new)
+        to, tn = psarc.read_toc(ro), psarc.read_toc(rn)
+        self.assertGreater(tn.toc_len, to.toc_len)                   # табліца блокаў вырасла
+        self.assertGreater(tn.entries[0].offset, to.entries[0].offset)   # маніфест перанесены
+        self.assertEqual(psarc.manifest(rn, tn), psarc.manifest(ro, to))
+        self.assertEqual(text2.parse(psarc.read_entry(rn, tn, psarc.find(tn, "text2/rus.common")))[1],
+                         "Працягнуць " * 40)
+        for e in to.entries[1:]:
+            if e.md5 not in (psarc.path_md5("text2/rus.common"), psarc.path_md5("text2/rus.subtitles")):
+                self.assertEqual(psarc.read_entry(rn, tn, tn.entries[e.i]), psarc.read_entry(ro, to, e))
 
     def test_path_outside_game(self):
         p = base.build_payload(self.loc, naughty_dog)

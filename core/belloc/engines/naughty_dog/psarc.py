@@ -7,15 +7,16 @@
 сціснуты памер; 0 — блок без сціску на ўвесь памер блока; памер, роўны памеру
 распакаванага блока, — таксама без сціску. Запіс 0 — маніфест: шляхі праз NUL / \\n.
 
-Блокі файла ляжаць запар ад яго зруху. Нумары блокаў у табліцы ў гульні — запар па
-запісах, і за табліцай адразу пачынаюцца даныя: табліца расці не можа, таму новы
-файл мусіць змясціцца ў блокі, якія займалі старыя (гл. layout).
+Блокі файла ляжаць запар ад яго зруху. За табліцай блокаў адразу пачынаюцца даныя,
+таму новы файл атрымлівае новыя нумары ў канцы табліцы, а табліца расце на месца
+даных, якія пераносяцца ў канец архіва (гл. layout).
 """
 from __future__ import annotations
 
 import hashlib
 import struct
-from typing import Callable, NamedTuple
+from collections.abc import Callable
+from typing import NamedTuple
 
 HEADER = struct.Struct(">4sHH4sIIIII")
 
@@ -98,29 +99,38 @@ def entry_bytes(e: Entry) -> bytes:
     return e.md5 + struct.pack(">I", e.blk) + e.usize.to_bytes(5, "big") + e.offset.to_bytes(5, "big")
 
 
-def layout(toc: Toc, items: list[tuple[Entry, int, int]]) -> list[tuple[int, bytes]]:
-    """Новыя даныя запісаў без сціску: items — [(запіс, новы памер, новы зрух)].
-    Блокі ўсіх запісаў — адзін агульны пул (іх старыя нумары мусяць ісці запар): новыя
-    запісы займаюць яго па чарзе. Вынік — латкі TOC [(зрух у архіве, байты)]."""
-    old = sorted(items, key=lambda it: it[0].blk)
-    start = old[0][0].blk
-    end = start
-    for e, _, _ in old:
-        if e.blk != end:
-            raise SystemExit(f"блокі запісаў {', '.join(str(e.i) for e, _, _ in old)} не запар")
-        end += toc.blocks(e)
-    patches, zs, blk = [], [], start
-    for e, size, offset in items:
-        n = -(-size // toc.block_size)
-        new = e._replace(blk=blk, usize=size, offset=offset)
-        patches.append((toc.entry_pos(e), entry_bytes(new)))
-        zs += [0] * n
-        blk += n
-    if blk > end:
-        over = sum(size for _, size, _ in items) - (end - start) * toc.block_size
-        raise SystemExit(f"новы тэкст не змяшчаецца ў {end - start} блокаў па {toc.block_size}: "
-                         f"лішніх {over} байт — скараціце пераклад")
-    # 0 — блок без сціску, і апошні няпоўны таксама (так праверана ў гульні)
-    zs += toc.bst[blk:end]
-    patches.append((toc.bst_pos(start), struct.pack(f">{len(zs)}H", *zs)))
-    return patches
+def span(toc: Toc, e: Entry) -> int:
+    """Колькі байт займаюць у архіве блокі запісу."""
+    return sum(z or toc.block_size for z in toc.bst[e.blk:e.blk + toc.blocks(e)])
+
+
+def layout(read: Read, toc: Toc, new: list[tuple[Entry, int]], end: int) -> tuple[list[bytes], list[tuple[int, bytes]]]:
+    """Новыя даныя запісаў без сціску: new — [(запіс, новы памер)], end — памер архіва.
+
+    Табліца блокаў расце: за TOC адразу ідуць даныя, таму запісы, чые даныя ляжаць на
+    новым месцы табліцы (у TLOU — маніфест), пераносяцца ў канец архіва як ёсць, а
+    новыя запісы атрымліваюць свае блокі ў канцы табліцы. Вынік — blobs (у канец, па
+    чарзе: перанесеныя запісы, потым новыя даныя ў тым жа парадку, што new) і латкі
+    [(зрух у архіве, байты)]: загаловак, запісы TOC, новы хвост табліцы блокаў."""
+    slots = len(toc.bst)
+    zs = [0] * sum(-(-size // toc.block_size) for _, size in new)   # 0 — блок без сціску
+    grow = 2 * len(zs)
+    ours = {e.i for e, _ in new}
+    moved = sorted((e for e in toc.entries if e.usize and e.i not in ours
+                    and toc.toc_len <= e.offset < toc.toc_len + grow), key=lambda e: e.offset)
+    if any(e.offset < toc.toc_len for e in toc.entries if e.usize and e.i not in ours):
+        raise SystemExit("даныя запісу ўнутры TOC — такі архіў не падтрымліваецца")
+    blobs, patches, pos = [], [], end
+    for e in moved:
+        n = span(toc, e)
+        blobs.append(read(e.offset, n))
+        patches.append((toc.entry_pos(e), entry_bytes(e._replace(offset=pos))))
+        pos += n
+    blk = slots
+    for e, size in new:
+        patches.append((toc.entry_pos(e), entry_bytes(e._replace(blk=blk, usize=size, offset=pos))))
+        blk += -(-size // toc.block_size)
+        pos += size
+    patches.append((12, struct.pack(">I", toc.toc_len + grow)))
+    patches.append((toc.toc_len, struct.pack(f">{len(zs)}H", *zs)))
+    return blobs, sorted(patches)

@@ -16,11 +16,13 @@ from . import psarc, text2
 from .common import TABLES, read_table, reader, sec, target, text2_path
 
 
-def tables_of(game_dir: str, s: dict, payload: dict, log) -> tuple[psarc.Toc, list[tuple[psarc.Entry, bytes]]]:
+def apply(game_dir: str, payload: dict, out: str | None = None, log=print) -> dict:
+    s = payload["naughty_dog"]
     t = target(game_dir, s)
     read = reader(t)
     toc = psarc.read_toc(read)
-    out = []
+    log("Чытаю тэкст гульні…")
+    tables = []
     for tab in s.get("tables", TABLES):
         data = read_table(read, toc, s["target"], tab)
         have = text2.parse(data)
@@ -30,23 +32,14 @@ def tables_of(game_dir: str, s: dict, payload: dict, log) -> tuple[psarc.Toc, li
         log(f"  {tab}: радкоў перакладу {len(new)} з {len(have)}"
             + (f"; ключоў, якіх няма ў гульні: {len(rows) - len(new)}" if len(rows) > len(new) else "")
             + f"; {len(data)} → {len(built)} байт")
-        out.append((psarc.find(toc, text2_path(s["target"], tab)), built))
-    return toc, out
-
-
-def apply(game_dir: str, payload: dict, out: str | None = None, log=print) -> dict:
-    s = payload["naughty_dog"]
-    log("Чытаю тэкст гульні…")
-    toc, new = tables_of(game_dir, s, payload, log)
-    t = target(game_dir, s)
-    pos, items = t.size(), []
-    for e, data in new:
-        items.append((e, len(data), pos))
-        pos += len(data)
-    patches = psarc.layout(toc, items)
-    dst, offsets = append_to(t, out, [data for _, data in new], patches=patches)
-    if offsets != [off for _, _, off in items]:
+        tables.append((psarc.find(toc, text2_path(s["target"], tab)), built))
+    size = t.size()
+    moved, patches = psarc.layout(read, toc, [(e, len(d)) for e, d in tables], size)
+    blobs = moved + [d for _, d in tables]
+    dst, offsets = append_to(t, out, blobs, patches=patches)
+    if offsets[:1] != [size]:
         raise SystemExit(f"{dst}: даныя запісаны не там, дзе чакалася")
+    log(f"  перанесена ў канец: {len(moved)} запіс(ы), {sum(map(len, moved))} байт")
     log(f"→ {dst}")
     return {"written": [os.path.basename(dst)]}
 
