@@ -6,6 +6,10 @@
  "source_lang": "en",
  "hint_lang": "ru",
  "credits": "Нейрапераклад: мадэль Claude (Anthropic).",
+ "lint_args": [
+  "--tag-re",
+  "\\|[a-z0-9:_-]+\\||<[^<>]+>"
+ ],
  "naughty_dog": {
   "psarc": "build/pc/main/core.psarc",
   "langs": {
