@@ -23,9 +23,10 @@ def _text(data: bytes, base: int, off: int) -> str:
 
 
 def parse(data: bytes) -> dict[int, str]:
-    """{id: тэкст}; без id, якія паказваюць на зрух 0 (тэксту няма)."""
+    """{id: тэкст} у парадку радкоў у блоку (у TLOU — парадак сцэн; індэкс — па id);
+    без id, якія паказваюць на зрух 0 (тэксту няма)."""
     idx, base = index(data)
-    return {i: _text(data, base, off) for i, off in idx if off}
+    return {i: _text(data, base, off) for i, off in sorted(idx, key=lambda x: x[1]) if off}
 
 
 def build(data: bytes, new: dict[int, str]) -> bytes:
