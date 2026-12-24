@@ -540,6 +540,15 @@
    "note": "",
    "checked": "2026-12-15"
   },
+  "en:Ascension Island": {
+   "be": "Востраў Узнясення",
+   "ru": "Остров Вознесения",
+   "desc": "Island in the South Atlantic Ocean",
+   "qid": "Q46197",
+   "type": "administrative territorial entity of the United Kingdom, island",
+   "note": "",
+   "checked": "2026-12-24"
+  },
   "en:Ashoka": {
    "be": "Ашока",
    "ru": "Ашока",
@@ -624,6 +633,17 @@
    "note": "",
    "checked": "2026-12-04"
   },
+  "en:Aurangzeb": {
+   "be": null,
+   "ru": "Аурангзеб",
+   "desc": "Mughal emperor from 1658 to 1707",
+   "qid": "Q485547",
+   "type": "human",
+   "sex": "м",
+   "tarask": "Аўрангзэб",
+   "note": "",
+   "checked": "2026-12-24"
+  },
   "en:Aurelian Walls": {
    "be": "Сцяна Аўрэліяна",
    "ru": "Стена Аврелиана",
@@ -680,6 +700,15 @@
    "type": "Islamic denomination",
    "note": "",
    "checked": "2026-12-10"
+  },
+  "en:Bab al-Mandab Strait": {
+   "be": "Баб-эль-Мандэбскі праліў",
+   "ru": "Баб-эль-Мандебский пролив",
+   "desc": "Strait between Yemen and Djibouti",
+   "qid": "Q83318",
+   "type": "strait",
+   "note": "",
+   "checked": "2026-12-24"
   },
   "en:Babak Fort": {
    "be": null,
@@ -2598,6 +2627,16 @@
    "tarask": "шахматы для чацьвярых",
    "note": "",
    "checked": "2026-12-15"
+  },
+  "en:Francis Walsingham": {
+   "be": null,
+   "ru": "Уолсингем, Фрэнсис",
+   "desc": "English spy and statesman (1532–1590)",
+   "qid": "Q138409",
+   "type": "human",
+   "sex": "м",
+   "note": "",
+   "checked": "2026-12-24"
   },
   "en:Franciscans": {
    "be": "Францысканцы",
@@ -4922,6 +4961,16 @@
    "note": "",
    "checked": "2026-12-12"
   },
+  "en:Nassau, Bahamas": {
+   "be": "Насау (Багамскія Астравы)",
+   "ru": "Нассау (Багамские Острова)",
+   "desc": "Capital and largest city of The Bahamas",
+   "qid": "Q2467",
+   "type": "big city, capital city, city",
+   "be_label": "Насау",
+   "note": "",
+   "checked": "2026-12-24"
+  },
   "en:National anthem of Palestine": {
    "be": null,
    "ru": "Гимн Государства Палестина",
@@ -6042,6 +6091,15 @@
    "be_label": "Рукю",
    "note": "",
    "checked": "2026-12-11"
+  },
+  "en:Réunion": {
+   "be": "Рэюньён",
+   "ru": "Реюньон",
+   "desc": "Overseas department of France",
+   "qid": "Q17070",
+   "type": "dependent territory, island, overseas department and region of France",
+   "note": "",
+   "checked": "2026-12-24"
   },
   "en:Sabians": {
    "be": null,
@@ -7961,6 +8019,7 @@
   "en:armenian empire": "en:Greater Armenia (kingdom)",
   "en:ashaninka": "en:Asháninka",
   "en:asháninka people": "en:Asháninka",
+  "en:bab-el-mandeb": "en:Bab al-Mandab Strait",
   "en:babieca": "en:El Cid",
   "en:baht": "en:Thai baht",
   "en:bektashi order": "en:Bektashism",
