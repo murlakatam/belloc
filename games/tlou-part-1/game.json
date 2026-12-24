@@ -21,7 +21,7 @@
   "fonts": ["fonts/DINPro-Regular.otf", "fonts/DINPro-Medium.otf"],
   "rename": {
    "common": {
-    "b17de00144f30741": "Беларуская"
+    "b17de00144f30741": "Беларуская (рус. агучка)"
    }
   }
  },
