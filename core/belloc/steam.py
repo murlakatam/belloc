@@ -36,7 +36,7 @@ def steam_roots() -> list[str]:
         libs.append(root)
     seen, out = set(), []
     for p in libs:
-        n = os.path.normcase(os.path.abspath(p))
+        n = os.path.normcase(os.path.realpath(p))   # ~/.steam/steam — спасылка на той жа Steam
         if n not in seen and os.path.isdir(p):
             seen.add(n)
             out.append(p)
