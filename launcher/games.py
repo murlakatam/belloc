@@ -12,7 +12,7 @@ from belloc import catalog, engines, steam
 from belloc.install import state
 from belloc.install.process import game_running
 
-VERSION = "0.7.0"               # версія лаўнчара; каталог: "launcher" — навейшы лаўнчар
+VERSION = "0.7.1"               # версія лаўнчара; каталог: "launcher" — навейшы лаўнчар
 LABELS = {"none": "не ўсталяваны", "installed": "усталяваны", "unknown": "усталяваны (версія невядомая)",
           "wiped": "зляцеў пасля абнаўлення гульні"}
 
@@ -191,7 +191,7 @@ def install(row: dict, log=print):
     e = row["entry"]
     if not row["supported"]:
         raise SystemExit("Гэты пераклад патрабуе навейшага лаўнчара.")
-    if game_running(e["exe"], row["dir"]):
+    if game_running(e["exe"], row["dir"], row["appid"]):
         raise Busy(f"Зачыніце {e['name']} і паспрабуйце нанова.")
     log("Спампоўваю пакет перакладу…")
     pkg = catalog.download(e, catalog.cache_dir())
@@ -206,7 +206,7 @@ def install(row: dict, log=print):
 
 def remove(row: dict, log=print):
     e = row["entry"]
-    if game_running(e["exe"], row["dir"]):
+    if game_running(e["exe"], row["dir"], row["appid"]):
         raise Busy(f"Зачыніце {e['name']} і паспрабуйце нанова.")
     engines.get(e["engine"]).restore(row["dir"], e["probe"], log)
     state.remove(row["dir"])
