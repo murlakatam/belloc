@@ -192,6 +192,28 @@ class AppTest(Fixture):
         self.assertFalse(p.fields["changes"][0].isVisibleTo(p))   # «што новага» — толькі для абнаўлення
         self.assertFalse(p.folder.isVisibleTo(p))                  # гульня знойдзена — папка не патрэбна
 
+    def test_epic_game(self):
+        """Гульня з Epic: запуск праз лаўнчар Epic, старонка — у краме Epic."""
+        ids = {"namespace": "ns1", "slug": "demo-game"}
+        found = {"ns1": [{"namespace": "ns1", "item": "item1", "app": "DemoApp", "dir": self.gamedir}]}
+        self.write_catalog({**self.entry(), "stores": {"epic": ids}})
+        w = self.window({})
+        self.addCleanup(w.close)
+        self.assertEqual(w.panel.store.text(), "Старонка ў Epic")
+        self.assertFalse(w.panel.store.isHidden())
+        w.panel.open_store()
+        self.assertEqual(self.opened, ["https://store.epicgames.com/p/demo-game"])
+        item = w.items[0]
+        item["row"], = self.app.games.scan(w.cat, {}, found)
+        self.app.games.install(item["row"], log=lambda *_: None)
+        w.panel.show_item(item)
+        self.assertEqual(w.panel.primary.text(), "Запусціць гульню")
+        w.panel.on_primary()
+        self.assertTrue(self.opened[-1].startswith("com.epicgames.launcher://apps/ns1%3Aitem1%3ADemoApp?"))
+        item["row"]["epic"] = None                  # папка, пазначаная ўручную: запускаць няма чым
+        w.panel.update_buttons()
+        self.assertTrue(w.panel.primary.isHidden())
+
     def test_new_translations(self):
         self.assertTrue(self.w.news.isHidden())                     # без added навінак няма
         self.assertTrue(self.w.tiles[0].new.isHidden())
