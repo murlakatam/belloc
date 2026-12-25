@@ -25,6 +25,7 @@ import html
 import multiprocessing
 import os
 import queue
+import re
 import sys
 import time
 import traceback
@@ -116,6 +117,36 @@ def repolish(w: QWidget, prop: str, value):
     w.style().unpolish(w)
     w.style().polish(w)
     w.update()
+
+
+LINK = re.compile(r"https://[^\s<>()\"«»]+")
+
+
+def linkify(text: str) -> str | None:
+    """Тэкст з каталога як HTML з клікабельнымі спасылкамі або None, калі спасылак няма.
+    Усё астатняе экрануецца; адрас не з LINK_HOSTS застаецца звычайным тэкстам."""
+    out, pos = [], 0
+    for m in LINK.finditer(text):
+        url = m.group().rstrip(".,;:!?")
+        if not catalog.link_url(url):
+            continue
+        safe = html.escape(url)
+        out += [html.escape(text[pos:m.start()]), f'<a href="{safe}" style="color:#8cbaff">{safe}</a>']
+        pos = m.start() + len(url)
+    if not out:
+        return None
+    return "".join([*out, html.escape(text[pos:])]).replace("\n", "<br>")
+
+
+def show_text(label: QLabel, text: str):
+    rich = linkify(text)
+    label.setTextFormat(Qt.RichText if rich else Qt.PlainText)
+    label.setText(rich or text)
+
+
+def open_link(url: str):
+    if catalog.link_url(url):
+        QDesktopServices.openUrl(QUrl(url))
 
 
 def item_state(item: dict) -> tuple[str, str]:
@@ -372,9 +403,16 @@ class Tile(QFrame):
         self.progress.setTextVisible(False)
         self.body.addWidget(self.progress)
         v.addWidget(base)
+        # не ў самой вокладцы: яе ўласны стыль (set_cover) перайшоў бы і на пазнаку
+        self.new = plain("Новы", "newBadge")
+        self.new.setParent(self)
+        self.new.move(13, 13)
+        self.new.setVisible(games.is_new(item["entry"]))
         self.update_view()
 
     def set_width(self, width: int):
+        self.new.ensurePolished()
+        self.new.adjustSize()               # па-за раскладкай: памер па тэксце са стылем
         if self.minimumWidth() != width:
             self.setFixedWidth(width)
             compact = width < 240
@@ -410,6 +448,91 @@ class Tile(QFrame):
     def mousePressEvent(self, event):
         self.window.select(self.gid)
         super().mousePressEvent(event)
+
+
+class NewsCard(QPushButton):
+    """Навінка: вокладка і назва. Уся картка — кнопка, даступная і з клавіятуры."""
+
+    def __init__(self, item: dict, window: "Window"):
+        super().__init__()
+        self.item = item
+        self.setObjectName("newsCard")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleName(f"Новы пераклад: {item['entry']['name']}")
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(6)
+        self.cover = plain("", "coverSmall", wrap=True)
+        self.name = ElidedLabel("newsName")
+        self.name.setText(item["entry"]["name"])
+        for label in (self.cover, self.name):
+            label.setAttribute(Qt.WA_TransparentForMouseEvents)
+            v.addWidget(label)
+        self.clicked.connect(lambda: window.select(item["id"]))
+
+    def set_width(self, width: int):
+        set_cover(self.cover, self.item, width)
+        self.setFixedSize(width, self.cover.height() + 6 + self.name.sizeHint().height())
+
+
+class News(QFrame):
+    """Паласа «Новыя пераклады» над сеткай: адзін радок, колькі карткаў змесціцца."""
+
+    def __init__(self, window: "Window"):
+        super().__init__()
+        self.window, self.cards = window, []
+        self.setObjectName("news")
+        v = QVBoxLayout(self)
+        v.setContentsMargins(14, 10, 14, 13)
+        v.setSpacing(9)
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        head.addWidget(plain("Новыя пераклады", "newsTitle"))
+        self.more = plain("", "sub")
+        head.addWidget(self.more)
+        head.addStretch()
+        self.hide_btn = QPushButton("Схаваць")
+        self.hide_btn.setObjectName("ghost")
+        self.hide_btn.setCursor(Qt.PointingHandCursor)
+        self.hide_btn.setToolTip("Паказаць зноў, калі з'явяцца наступныя пераклады")
+        self.hide_btn.clicked.connect(self.dismiss)
+        head.addWidget(self.hide_btn)
+        v.addLayout(head)
+        self.row = QHBoxLayout()
+        self.row.setSpacing(GAP)
+        self.row.addStretch()
+        v.addLayout(self.row)
+        self.hide()
+
+    def set_items(self, items: list[dict]):
+        for card in self.cards:
+            self.row.removeWidget(card)
+            card.deleteLater()
+        self.cards = [NewsCard(i, self.window) for i in items]
+        for i, card in enumerate(self.cards):
+            self.row.insertWidget(i, card)
+
+    def fit(self, width: int):
+        """Карткі па шырыні паласы; якія не змясціліся, ёсць у сетцы з пазнакай «Новы»."""
+        if not self.cards:
+            return
+        width -= 28
+        n = min(len(self.cards), max(1, (width + GAP) // (126 + GAP)))
+        side = min(190, (width + GAP) // n - GAP)
+        for i, card in enumerate(self.cards):
+            card.setVisible(i < n)
+            card.set_width(side)
+        rest = len(self.cards) - n
+        self.more.setText(f"і яшчэ {rest}" if rest else "")
+
+    def update_covers(self):
+        for card in self.cards:
+            card.set_width(card.width())
+
+    def dismiss(self):
+        games.hide_news([c.item for c in self.cards])
+        self.set_items([])
+        self.hide()
 
 
 class Panel(QScrollArea):
@@ -470,6 +593,8 @@ class Panel(QScrollArea):
             fl.setSpacing(7)
             fl.addWidget(plain(caption, "caption"))
             value = plain("", "value", wrap=True)
+            value.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
+            value.linkActivated.connect(open_link)
             fl.addWidget(value)
             self.lay.addWidget(box)
             self.fields[key] = (box, value)
@@ -544,7 +669,7 @@ class Panel(QScrollArea):
         if state == "installed" and e.get("language_name") == e.get("replaces"):
             values["replaces"] = ""
         for key, (box, value) in self.fields.items():
-            value.setText(str(values.get(key) or ""))
+            show_text(value, str(values.get(key) or ""))
             box.setVisible(bool(values.get(key)))
         notes = games.notes(row) if row is not None else []
         self.note.setText("\n".join(n[:1].upper() + n[1:] for n in notes))
@@ -621,7 +746,7 @@ class Window(QMainWindow):
         self.filter_group.idClicked.connect(lambda _: self.relayout(force=True))
         self.search.textChanged.connect(lambda _: self.relayout(force=True))
         self.refresh_btn.clicked.connect(self.load)
-        self.tile_width = 0
+        self.tile_width = self.news_width = 0
 
         # --- палосы: новы лаўнчар, пераезд у сталае месца і абнаўленні перакладаў
         self.launcher_bar, self.launcher_label, self.launcher_btn = self.banner(
@@ -645,6 +770,8 @@ class Window(QMainWindow):
         for w in (self.message, self.message_sub, self.info):
             w.setVisible(False)
             gv.addWidget(w)
+        self.news = News(self)
+        gv.addWidget(self.news)
         grid_row = QHBoxLayout()
         self.grid = QGridLayout()
         self.grid.setSpacing(GAP)
@@ -757,8 +884,12 @@ class Window(QMainWindow):
         minimum = 212 if self.width() < 1120 else 235
         cols = max(1, (available + GAP) // (minimum + GAP))
         tile_width = max(180, min(320, (width + GAP) // cols - GAP))
-        if not force and cols == self.cols and tile_width == self.tile_width:
+        if not force and cols == self.cols and tile_width == self.tile_width and width == self.news_width:
             return
+        self.news_width = width
+        self.news.setVisible(bool(self.news.cards) and self.filter_group.checkedId() == 0
+                             and not self.search.text().strip())
+        self.news.fit(width)
         self.cols, self.tile_width = cols, tile_width
         while self.grid.count():
             self.grid.takeAt(0)
@@ -993,6 +1124,7 @@ class Window(QMainWindow):
         self.items.sort(key=lambda i: (0 if needs_update(i) else 1 if i["row"] is not None else 2,
                                        i["entry"].get("name", i["id"]).casefold()))
         self.tiles = [Tile(i, self) for i in self.items]
+        self.news.set_items(games.news(self.items))
 
         if not self.items:
             self.show_message("Каталог перакладаў пакуль пусты",
@@ -1037,6 +1169,7 @@ class Window(QMainWindow):
                     t.item.pop("cover_path", None)
                     if not t.isHidden():
                         t.update_cover()
+            self.news.update_covers()
             if self.selected in got:
                 self.panel.update_cover()
 

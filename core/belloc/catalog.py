@@ -11,6 +11,7 @@
        "name": "Pony Island", "stores": {"steam": 405640},   — пакуль толькі steam
        "engine": "unity-textasset-csv", "payload_schema": 1,
        "version": "1.0", "date": "2026-10-31", "changes": "…",
+       "added": "2026-10-31",                                — калі пераклад з'явіўся ў каталогу (для «Новыя пераклады»)
        "contents": "Перакладзены ўвесь тэкст… (1232 радкі)",     — што перакладзена (release.contents)
        "steam_buildid": "25928685",                          — пад якую версію гульні
        "exe": "PonyIsland.exe", "language_name": "Беларуская", "replaces": "Русский",   — null: асобная мова
@@ -32,7 +33,7 @@
   (key_path(), па-за git);
 - сетка — толькі https на хасты HOSTS (і пасля перанакіраванняў), памеры абмежаваныя;
   спасылкі, якія адкрывае сістэма (page), — тое ж (safe_url), steam — толькі лік;
-- вокладка (cover) — толькі https на *.steamstatic.com (cover_url), толькі JPEG/PNG да
+- вокладка (cover) — толькі https на CDN Steam або Epic (cover_url), толькі JPEG/PNG да
   MAX_COVER байтаў; яе бярэ publish з Steam appdetails, лаўнчар — калі вокладкі няма ў
   лакальным кэшы Steam (гульні на камп'ютары няма), і трымае ў cover_dir();
 - пакет — па sha256 з каталога да распакоўкі, у zip — толькі payload.json і assets/,
@@ -77,11 +78,13 @@ PUBLIC_KEY = "1d33b5d384a5588a3d497f6f9724ee3f587d6990b261128db38b1424e647d5ac" 
 SIG = ".sig"                                                        # catalog.json + SIG — подпіс
 HOSTS = {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
          "raw.githubusercontent.com", "store.steampowered.com"}
+LINK_HOSTS = HOSTS | {"t.me"}            # куды могуць весці спасылкі ў тэкстах каталога (адкрывае браўзер)
 SCHEMA = 1
 MAX_CATALOG = 8 << 20               # catalog.json, байтаў
 MAX_SIG = 1024
 MAX_COVER = 2 << 20                 # вокладка, байтаў (header.jpg Steam — дзясяткі КБ)
 COVER_DOMAIN = ".steamstatic.com"   # CDN крамы Steam: shared.akamai.…, shared.cloudflare.… і г. д.
+COVER_HOSTS = {"cdn2.unrealengine.com"}      # CDN крамы Epic: гульні, якіх няма ў Steam (release.cover)
 APPDETAILS = "https://store.steampowered.com/api/appdetails?appids={}&filters=basic"
 MAX_PACKAGE = 256 << 20             # пакет: спампаваны zip і ўсё, што ў ім, разам
 MAX_FILES = 10000                   # файлаў у пакеце
@@ -190,10 +193,18 @@ def safe_url(u) -> str | None:
     return u if p and p.hostname in HOSTS else None
 
 
-def cover_url(u) -> str | None:
-    """Вокладка: https на CDN крамы Steam (*.steamstatic.com), файл .jpg/.png; інакш None."""
+def link_url(u) -> str | None:
+    """Спасылка з тэксту каталога (аўтары, «Што новага»), якую можна адкрыць у браўзеры; інакш None."""
     p = _https(u)
-    if not p or not p.hostname.endswith(COVER_DOMAIN) or not p.path.lower().endswith((".jpg", ".jpeg", ".png")):
+    return u if p and p.hostname in LINK_HOSTS else None
+
+
+def cover_url(u) -> str | None:
+    """Вокладка: https на CDN крамы Steam (*.steamstatic.com) або Epic (COVER_HOSTS), файл .jpg/.png; інакш None."""
+    p = _https(u)
+    if not p or not (p.hostname.endswith(COVER_DOMAIN) or p.hostname in COVER_HOSTS):
+        return None
+    if not p.path.lower().endswith((".jpg", ".jpeg", ".png")):
         return None
     return u
 
@@ -229,6 +240,14 @@ def _get(src: str, timeout: float, limit: int, cover: bool = False) -> bytes:
     return data
 
 
+def iso_date(x) -> str | None:
+    """Дата РРРР-ММ-ДД або None."""
+    try:
+        return datetime.date.fromisoformat(x).isoformat()
+    except (TypeError, ValueError):
+        return None
+
+
 def _entry_ok(e, local: bool) -> bool:
     """Запіс каталога, з якім можна працаваць: steam — лік, пакет — па safe_url
     (у лакальным каталогу — і лакальны файл), page — па safe_url або None."""
@@ -242,6 +261,7 @@ def _entry_ok(e, local: bool) -> bool:
         return False
     e["page"] = safe_url(e.get("page"))
     e["cover"] = cover_url(e.get("cover"))
+    e["added"] = iso_date(e.get("added"))
     return True
 
 
@@ -434,11 +454,18 @@ def publish(loc: Loc, catalog_path: str | None = None) -> tuple[str, dict]:
     if os.path.exists(catalog_path):
         with open(catalog_path, encoding="utf-8") as f:
             cat = json.load(f)
-    # вокладка — свежая са Steam; не адказаў — застаецца ранейшая
-    cover = steam_header(loc.steam_appid) or (cat["games"].get(loc.id) or {}).get("cover")
+    # вокладка — свая з game.json (гульні няма ў Steam) або свежая са Steam; не адказаў — застаецца ранейшая
+    own = loc.section("release").get("cover")
+    if own and not cover_url(own):
+        raise SystemExit(f"{loc.id}: release.cover — толькі https на *.steamstatic.com або {', '.join(sorted(COVER_HOSTS))}")
+    cover = own or steam_header(loc.steam_appid) or (cat["games"].get(loc.id) or {}).get("cover")
     if not cover and loc.steam_appid:
         print("вокладка: Steam не адказаў — у каталогу яе не будзе (python -m belloc catalog-covers)")
     e = entry(loc, p, pkg, f"{RELEASES}/download/{loc.id}-v{version}/{name}", cover)
+    old = cat["games"].get(loc.id)
+    added = p["release"]["date"] if old is None else old.get("added")   # новая версія навінкай не робіцца
+    if added:
+        e["added"] = added
     cat["games"][loc.id] = e
     cat["games"] = dict(sorted(cat["games"].items()))
     signed = _write_signed(cat, catalog_path)
