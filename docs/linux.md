@@ -9,13 +9,12 @@
 
 ## NixOS
 
-Flake — у галіне `nix-flake` форка
-[murlakatam/belloc](https://github.com/murlakatam/belloc/tree/nix-flake): пакет
-(`nix/package.nix`) і модуль NixOS (`nix/module.nix`). У `flake.nix` сістэмы:
+Flake (`flake.nix`) у корані рэпазіторыя: пакет (`nix/package.nix`) і модуль NixOS
+(`nix/module.nix`). У `flake.nix` сістэмы:
 
 ```nix
 inputs.belloc = {
-  url = "github:murlakatam/belloc/nix-flake";
+  url = "github:stopthatnoise/belloc";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 
@@ -44,9 +43,13 @@ programs.belloc.enable = true;
 
 Пакет пакуль ставіць пераклады Frostpunk, Control Resonant і 007 First Light. Для
 Clair Obscur: Expedition 33 і Indiana Jones патрэбны `pyooz`, для Silver Pines,
-Probably Stolen, Pony Island і BATTLETECH — `UnityPy`; у nixpkgs іх няма, і ўсталёўка
-перакладу такіх гульняў скончыцца памылкай. Праверыць пакет: `belloc --selftest /tmp/st`
-і `/tmp/st.txt` (радкі з `ПАМЫЛКА` — менавіта гэтыя бібліятэкі).
+Probably Stolen, Pony Island, How to Fish і BATTLETECH — `UnityPy`. У пакеце іх няма,
+таму ўсталёўка перакладу гэтых гульняў скончыцца памылкай.
+
+Каманда `belloc --selftest /tmp/st` запісвае вынік у `/tmp/st.txt`. Код выхаду 1
+чаканы, калі ўсе радкі з `ПАМЫЛКА` паведамляюць толькі пра адсутнасць неабавязковых
+модуляў (`UnityPy`, `cv2`, `ooz`, `PIL`, `fontTools`, `etcpak`, `texture2ddecoder`).
+Іншыя памылкі патрабуюць праверкі.
 
 ## Іншыя дыстрыбутывы
 
