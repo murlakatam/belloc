@@ -1,6 +1,6 @@
 # Drunken Goddess Reflux па-беларуску
 
-Версія для belloc — **[0.9](https://github.com/stopthatnoise/belloc/releases/tag/drunken-goddess-reflux-v0.9)** (тэставая). Уключае інтэрфейс, навучанне, апісанні прадметаў,
+Версія для belloc — **[0.9.1](https://github.com/stopthatnoise/belloc/releases/tag/drunken-goddess-reflux-v0.9.1)** (тэставая). Уключае інтэрфейс, навучанне, апісанні прадметаў,
 дыялогі, субтытры, тэкст унутрыгульнявых дасягненняў і шрыфт з беларускімі
 літарамі. Агучка арыгінальная. [Змены ў версіі 0.9.1](CHANGELOG.md#091).
 
