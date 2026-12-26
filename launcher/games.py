@@ -14,7 +14,7 @@ from belloc import catalog, engines, epic, steam
 from belloc.install import state
 from belloc.install.process import game_running
 
-VERSION = "0.8.1"               # версія лаўнчара; каталог: "launcher" — навейшы лаўнчар
+VERSION = "0.8.2"               # версія лаўнчара; каталог: "launcher" — навейшы лаўнчар
 LABELS = {"none": "не ўсталяваны", "installed": "усталяваны", "unknown": "усталяваны (версія невядомая)",
           "wiped": "зляцеў пасля абнаўлення гульні"}
 

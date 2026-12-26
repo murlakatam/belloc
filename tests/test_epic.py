@@ -36,6 +36,8 @@ class Manifests(unittest.TestCase):
         dirs = patch.object(epic, "data_dirs", return_value=[str(self.root / "Data")])
         dirs.start()
         self.addCleanup(dirs.stop)
+        self.log = self.root / "installations.jsonl"
+        self.enterContext(patch.object(epic, "journal_path", return_value=str(self.log)))
 
     def manifest(self, name="a", **changes):
         data = {"FormatVersion": 0, "AppName": "DemoApp", "MainGameAppName": "DemoApp", "CatalogNamespace": NS,
@@ -99,6 +101,68 @@ class Manifests(unittest.TestCase):
     def test_other_systems(self):
         with patch.object(epic.sys, "platform", "linux"):
             self.assertEqual(DATA_DIRS(), [])
+
+
+class Journal(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(epic, "data_dirs", return_value=[str(root)]))
+        self.enterContext(patch.dict(os.environ, LOCALAPPDATA=str(root)))
+        self.log = root / "com.epicgames.eglv2" / "installations.jsonl"
+        self.log.parent.mkdir()
+        with patch.object(epic.sys, "platform", "win32"):
+            self.assertEqual(epic.journal_path(), str(self.log))
+        self.enterContext(patch.object(epic, "journal_path", return_value=str(self.log)))
+        self.game = root / "Тэст"
+        self.game.mkdir()
+        (self.game / "Run.exe").touch()
+        self.row = dict(installationId="one", namespace=NS, itemId="item", artifactId="app",
+                        complete=True, platform="Windows", dir=str(self.game), launchExecutable="Run.exe")
+
+    def write(self, *rows, version=1):
+        data = ({"version": version, "entries": 1}, *rows)
+        self.log.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in data),
+                            encoding="utf-8-sig", newline="\r\n")
+
+    def test_move_then_delete(self):
+        self.assertFalse(epic.installed())
+        second = dict(self.row, installationId="two", artifactId="new")
+        self.write(self.row, dict(installationId="one", deleted=True), dict(second, complete=False), second)
+        self.assertTrue(epic.installed())
+        self.assertEqual(epic.installed_apps(), {NS: [dict(namespace=NS, item="item", app="new", dir=str(self.game))]})
+        self.write(self.row, dict(installationId="one", deleted=True))
+        self.assertEqual(epic.installed_apps(), {})
+
+    def test_invalid_last_state_does_not_restore_previous_installation(self):
+        for field, value in (("complete", False), ("complete", 1), ("platform", "Mac"), ("artifactId", "a:b"),
+                             ("dir", "relative"), ("dir", "//host/share"), ("launchExecutable", "../Run.exe"),
+                             ("launchExecutable", "other.exe"), ("launchExecutable", str(self.game / "Run.exe"))):
+            with self.subTest(field=field, value=value):
+                self.write(self.row, dict(self.row, **{field: value}))
+                self.assertIsNone(epic.find_game(NS))
+
+    def test_partial_or_unknown_log(self):
+        for tail in (b"{", b"[]", b'{"deleted":true}', b"\xff"):
+            self.write(self.row)
+            with self.log.open("ab") as f:
+                f.write(tail)
+            self.assertEqual(epic.installed_apps(), {})
+        self.write(self.row, version=2)
+        self.assertEqual(epic.installed_apps(), {})
+        self.write(self.row)
+        with patch.object(epic, "MAX_JOURNAL", 32):
+            self.assertEqual(epic.installed_apps(), {})
+
+    def test_prefer_journal_over_duplicate_manifest(self):
+        folder = self.game.parent / "Manifests"
+        folder.mkdir()
+        old = dict(AppName="old", CatalogNamespace=NS, CatalogItemId="old", InstallLocation=str(self.game))
+        (folder / "old.item").write_text(json.dumps(old), encoding="utf-8")
+        self.write(self.row)
+        game, = epic.installed_apps()[NS]
+        self.assertEqual(game["app"], "app")
+        self.log.unlink()
+        self.assertEqual(epic.installed_apps()[NS][0]["app"], "old")
 
 
 class EpicInLauncher(Fixture):
