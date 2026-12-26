@@ -78,7 +78,7 @@ PUBLIC_KEY = "1d33b5d384a5588a3d497f6f9724ee3f587d6990b261128db38b1424e647d5ac" 
 SIG = ".sig"                                                        # catalog.json + SIG — подпіс
 HOSTS = {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
          "raw.githubusercontent.com", "store.steampowered.com"}
-LINK_HOSTS = HOSTS | {"t.me"}            # куды могуць весці спасылкі ў тэкстах каталога (адкрывае браўзер)
+LINK_HOSTS = HOSTS | {"t.me", "belarusian.games"}  # спасылкі ў тэкстах каталога (адкрывае браўзер)
 SCHEMA = 1
 MAX_CATALOG = 8 << 20               # catalog.json, байтаў
 MAX_SIG = 1024

@@ -243,15 +243,29 @@ class AppTest(Fixture):
         url = "https://t.me/Dzed_Ahey"
         rich = self.app.linkify(f"A & <b>\nКіраўнік ({url}).")
         self.assertEqual(rich, f'A &amp; &lt;b&gt;<br>Кіраўнік (<a href="{url}" style="color:#8cbaff">{url}</a>).')
-        for bad in ("http://t.me/x", "https://example.com/x", "https://t.me@example.com/", "file:///C:/x"):
+        for bad in ("http://t.me/x", "https://example.com/x", "https://t.me@example.com/", "file:///C:/x",
+                    "http://belarusian.games/x", "https://belarusian.games.example.com/x"):
             with self.subTest(bad=bad):
                 self.assertIsNone(self.app.linkify(f"гл. {bad}"))
                 self.app.open_link(bad)
         self.assertEqual(self.opened, [])
         _, value = self.w.panel.fields["credits"]
-        self.app.show_text(value, f"Пераклаў {url}")
-        value.linkActivated.emit(url)
-        self.assertEqual(self.opened, [url])
+        profile = "https://belarusian.games/creator/137/mdof"
+        self.assertIsNone(self.app.catalog.safe_url(profile))
+        item = self.w.panel.item
+        item["entry"]["credits"] = f"Нейрапераклад.\nДзед Агей ({url}) — аўтар.\nmdof ({profile}) — суаўтар."
+        self.w.panel.show_item(item)
+        self.assertEqual(value.text().count("<br>"), 2)
+        for author, link in (("Дзед Агей", url), ("mdof", profile)):
+            self.assertIn(f'href="{link}"', value.text())
+            self.assertIn(f"<b>{author} ↗</b></a> — ", value.text())
+            self.assertEqual(value.text().count(link), 1)
+            value.linkActivated.emit(link)
+        self.assertEqual(self.opened, [url, profile])
+        self.assertIsNone(self.app.linkify("Аўтар (https://example.com/x)", credits=True))
+        old = self.app.linkify(f"Кіраўнік праекта: Дзед Агей ({url}).", credits=True)
+        self.assertIn("Кіраўнік праекта: <a ", old)
+        self.assertTrue(old.endswith("<b>Дзед Агей ↗</b></a>."))
         self.app.show_text(value, "без <спасылак>")
         self.assertEqual((value.text(), value.textFormat()), ("без <спасылак>", self.app.Qt.PlainText))
 

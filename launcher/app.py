@@ -120,9 +120,10 @@ def repolish(w: QWidget, prop: str, value):
 
 
 LINK = re.compile(r"https://[^\s<>()\"«»]+")
+AUTHOR = re.compile(r"(?:^|: | — )(\w[\w .’'-]{0,79}) \(\Z", re.MULTILINE)
 
 
-def linkify(text: str) -> str | None:
+def linkify(text: str, *, credits: bool = False) -> str | None:
     """Тэкст з каталога як HTML з клікабельнымі спасылкамі або None, калі спасылак няма.
     Усё астатняе экрануецца; адрас не з LINK_HOSTS застаецца звычайным тэкстам."""
     out, pos = [], 0
@@ -131,15 +132,23 @@ def linkify(text: str) -> str | None:
         if not catalog.link_url(url):
             continue
         safe = html.escape(url)
-        out += [html.escape(text[pos:m.start()]), f'<a href="{safe}" style="color:#8cbaff">{safe}</a>']
+        before = text[pos:m.start()]
         pos = m.start() + len(url)
+        # У подпісах «Імя (адрас)» спасылкай робім само імя.
+        if credits and text.startswith(")", pos) and (author := AUTHOR.search(before)):
+            before = before[:author.start(1)]
+            label = f"<b>{html.escape(author[1])} ↗</b>"
+            pos += 1
+        else:
+            label = safe
+        out += [html.escape(before), f'<a href="{safe}" style="color:#8cbaff">{label}</a>']
     if not out:
         return None
     return "".join([*out, html.escape(text[pos:])]).replace("\n", "<br>")
 
 
-def show_text(label: QLabel, text: str):
-    rich = linkify(text)
+def show_text(label: QLabel, text: str, *, credits: bool = False):
+    rich = linkify(text, credits=credits)
     label.setTextFormat(Qt.RichText if rich else Qt.PlainText)
     label.setText(rich or text)
 
@@ -671,7 +680,7 @@ class Panel(QScrollArea):
         if state == "installed" and e.get("language_name") == e.get("replaces"):
             values["replaces"] = ""
         for key, (box, value) in self.fields.items():
-            show_text(value, str(values.get(key) or ""))
+            show_text(value, str(values.get(key) or ""), credits=key == "credits")
             box.setVisible(bool(values.get(key)))
         notes = games.notes(row) if row is not None else []
         self.note.setText("\n".join(n[:1].upper() + n[1:] for n in notes))
