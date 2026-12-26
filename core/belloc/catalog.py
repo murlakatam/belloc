@@ -8,7 +8,7 @@
                 "page": "https://…/releases/tag/launcher-v0.3",
                 "package": {"url": "…/belloc-launcher_0.3.zip", "sha256": "…", "size": 123}},
    "games": {"pony-island": {
-       "name": "Pony Island", "stores": {"steam": 405640},   — пакуль толькі steam
+       "name": "Pony Island", "stores": {"steam": 405640},   — і/або "epic": {"namespace": "…", "slug": "…"}
        "engine": "unity-textasset-csv", "payload_schema": 1,
        "version": "1.0", "date": "2026-10-31", "changes": "…",
        "added": "2026-10-31",                                — калі пераклад з'явіўся ў каталогу (для «Новыя пераклады»)
@@ -65,7 +65,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-from . import engines, payload as payload_mod
+from . import engines, epic, payload as payload_mod
 from .config import ROOT, Loc, local_root
 from .install import paths
 
@@ -256,6 +256,8 @@ def _entry_ok(e, local: bool) -> bool:
     steam = e.get("stores", {}).get("steam")
     if steam is not None and (type(steam) is not int or steam <= 0):
         return False
+    if "epic" in e.get("stores", {}):
+        e["stores"]["epic"] = epic.ids(e["stores"]["epic"])
     url = e["package"].get("url") if isinstance(e.get("package"), dict) else None
     if not (safe_url(url) or (local and isinstance(url, str) and "://" not in url)):
         return False
@@ -396,6 +398,8 @@ def entry(loc: Loc, p: dict, pkg_path: str, url: str, cover: str | None = None) 
     rel = loc.section("release")
     probe = probe_of(payload_mod.dump(p))
     stores = {"steam": loc.steam_appid} if loc.steam_appid else {}
+    if loc.epic:
+        stores["epic"] = loc.epic
     return {"name": loc.name, "stores": stores, "engine": loc.engine, "payload_schema": p["schema"],
             "version": rel["version"], "date": p["release"]["date"], "changes": rel.get("changes", ""),
             "contents": " ".join(rel.get("contents", "").format(
